@@ -2,7 +2,6 @@
 
 JavaFX desktop app that keeps the machine awake by nudging the mouse 1–5 px on a
 randomized interval. Java 25 + JavaFX 25, Maven, Java Platform Module System.
-The UI is JavaFX, not Swing.
 
 ## Build & run
 - `mvn` is NOT on PATH and there is no `mvnw`. Use IntelliJ's bundled Maven
