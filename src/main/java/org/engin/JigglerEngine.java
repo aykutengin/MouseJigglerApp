@@ -11,6 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -19,14 +20,15 @@ public class JigglerEngine {
     private static final Logger logger = Logger.getLogger(JigglerEngine.class.getName());
     private final Random random = new Random();
     private volatile boolean running = false;
+    private final AtomicBoolean stopHandled = new AtomicBoolean(false);
     private volatile Thread worker;
 
-    private int idleTimeMinutes = 3;
-    private int moveIntervalSeconds = 5;
-    private JigglerMode mode = JigglerMode.INFINITE;
-    private int durationHours = 1;
-    private LocalTime startTime = LocalTime.of(9, 0);
-    private LocalTime endTime = LocalTime.of(18, 0);
+    private int idleTimeMinutes;
+    private int moveIntervalSeconds;
+    private JigglerMode mode;
+    private int durationHours;
+    private LocalTime startTime;
+    private LocalTime endTime;
 
     private Consumer<String> statusUpdate;
     private Consumer<String> logUpdate;
@@ -56,6 +58,7 @@ public class JigglerEngine {
 
     public void start() {
         if (running) return;
+        stopHandled.set(false);
         running = true;
 
         log("Mouse Jiggler started.");
@@ -65,7 +68,7 @@ public class JigglerEngine {
     }
 
     public void stop() {
-        if (!running) return;
+        if (!running || !stopHandled.compareAndSet(false, true)) return;
         running = false;
 
         Thread t = worker;
