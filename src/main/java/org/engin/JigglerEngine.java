@@ -18,6 +18,8 @@ import java.util.logging.Logger;
 
 public class JigglerEngine {
     private static final Logger logger = Logger.getLogger(JigglerEngine.class.getName());
+    private static final String STATUS_RUNNING = "Status: Running";
+    private static final String STATUS_STOPPED = "Status: Stopped";
     private final Random random = new Random();
     private volatile boolean running = false;
     private final AtomicBoolean stopHandled = new AtomicBoolean(false);
@@ -57,12 +59,14 @@ public class JigglerEngine {
     }
 
     public void start() {
-        if (running) return;
+        if (running) {
+            return;
+        }
         stopHandled.set(false);
         running = true;
 
         log("Mouse Jiggler started.");
-        updateStatus("Status: Running");
+        updateStatus(STATUS_RUNNING);
 
         worker = Thread.ofVirtual().start(this::runLoop);
     }
@@ -77,7 +81,7 @@ public class JigglerEngine {
         }
         worker = null;
 
-        updateStatus("Status: Stopped");
+        updateStatus(STATUS_STOPPED);
         log("Mouse Jiggler stopped.");
         if (onStop != null) {
             Platform.runLater(onStop);
@@ -87,49 +91,22 @@ public class JigglerEngine {
     private void runLoop() {
         try {
             long startTimeMillis = System.currentTimeMillis();
-            long durationMillis = durationHours * 3600 * 1000L;
+            long durationMillis = durationHours * 3600L * 1000L;
 
             while (running) {
-                if (mode == JigglerMode.FOR_DURATION && System.currentTimeMillis() - startTimeMillis >= durationMillis) {
+                if (mode == JigglerMode.FOR_DURATION && durationReached(startTimeMillis, durationMillis)) {
                     log("Duration reached.");
                     break;
-                } else if (mode == JigglerMode.BETWEEN_HOURS && !withinScheduledHours()) {
-                    updateStatus("Status: Waiting");
-                    log("Outside scheduled hours. Waiting...");
-                    while (running && !withinScheduledHours()) {
-                        Thread.sleep(30_000L);
+                }
+                if (mode == JigglerMode.BETWEEN_HOURS && !withinScheduledHours()) {
+                    waitOutsideScheduledHours();
+                    if (!running) {
+                        break;
                     }
-                    if (!running) break;
-                    updateStatus("Status: Running");
+                    updateStatus(STATUS_RUNNING);
                     continue;
                 }
-
-                Point2D currentPos = getMousePosition();
-                sleepRandom(moveIntervalSeconds * 1000L);
-                Point2D newPos = getMousePosition();
-
-                if (currentPos == null || newPos == null) {
-                    continue;
-                }
-
-                if (!currentPos.equals(newPos)) {
-                    updateStatus("Status: Paused");
-                    log("Mouse movement detected. Pausing for " + idleTimeMinutes + " minutes...");
-                    Thread.sleep(idleTimeMinutes * 60 * 1000L);
-                    updateStatus("Status: Running");
-                    continue;
-                }
-
-                // 1-5 px total displacement, random direction
-                int dx;
-                int dy;
-                do {
-                    dx = random.nextInt(11) - 5;
-                    dy = random.nextInt(11) - 5;
-                } while ((dx == 0 && dy == 0) || dx * dx + dy * dy > 25);
-
-                mouseMove(currentPos.getX() + dx, currentPos.getY() + dy);
-                log("Mouse moved at " + LocalTime.now(ZoneId.systemDefault()).withNano(0));
+                jiggleOnce();
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -139,6 +116,51 @@ public class JigglerEngine {
         } finally {
             stop();
         }
+    }
+
+    private boolean durationReached(long startTimeMillis, long durationMillis) {
+        return System.currentTimeMillis() - startTimeMillis >= durationMillis;
+    }
+
+    private void waitOutsideScheduledHours() throws InterruptedException {
+        updateStatus("Status: Waiting");
+        log("Outside scheduled hours. Waiting...");
+        while (running && !withinScheduledHours()) {
+            Thread.sleep(30_000L);
+        }
+    }
+
+    private void jiggleOnce() throws InterruptedException {
+        Point2D currentPos = getMousePosition();
+        sleepRandom(moveIntervalSeconds * 1000L);
+        Point2D newPos = getMousePosition();
+
+        if (currentPos == null || newPos == null) {
+            return;
+        }
+
+        if (!currentPos.equals(newPos)) {
+            updateStatus("Status: Paused");
+            log("Mouse movement detected. Pausing for " + idleTimeMinutes + " minutes...");
+            Thread.sleep(idleTimeMinutes * 60L * 1000L);
+            updateStatus(STATUS_RUNNING);
+            return;
+        }
+
+        jiggleFrom(currentPos);
+    }
+
+    private void jiggleFrom(Point2D currentPos) {
+        // 1-5 px total displacement, random direction
+        int dx;
+        int dy;
+        do {
+            dx = random.nextInt(11) - 5;
+            dy = random.nextInt(11) - 5;
+        } while ((dx == 0 && dy == 0) || dx * dx + dy * dy > 25);
+
+        mouseMove(currentPos.getX() + dx, currentPos.getY() + dy);
+        log("Mouse moved at " + LocalTime.now(ZoneId.systemDefault()).withNano(0));
     }
 
     private boolean withinScheduledHours() {

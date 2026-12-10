@@ -6,7 +6,12 @@ import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextArea;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -132,8 +137,10 @@ public class MouseJigglerApp extends Application {
     private void appendLog(String message) {
         logArea.appendText(message + "\n");
         if (logArea.getLength() > MAX_LOG_CHARS) {
-            int cut = logArea.getText().indexOf('\n') + 1;
-            logArea.deleteText(0, cut);
+            int cut = logArea.getText().indexOf('\n');
+            if (cut >= 0) {
+                logArea.deleteText(0, cut + 1);
+            }
         }
     }
 
