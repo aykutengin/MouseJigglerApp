@@ -9,13 +9,14 @@ import java.time.ZoneId;
 import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class JigglerEngine {
     private static final Logger logger = Logger.getLogger(JigglerEngine.class.getName());
-    private final Robot robot;
     private final Random random = new Random();
     private volatile boolean running = false;
     private volatile Thread worker;
@@ -31,9 +32,7 @@ public class JigglerEngine {
     private Consumer<String> logUpdate;
     private Runnable onStop;
 
-    public JigglerEngine() {
-        this.robot = new Robot();
-    }
+    private Robot robot;
 
     public void setConfig(int idleTimeMinutes, int moveIntervalSeconds, JigglerMode mode,
                           int durationHours, LocalTime startTime, LocalTime endTime) {
@@ -137,20 +136,32 @@ public class JigglerEngine {
         Thread.sleep(Math.max(0, delay));
     }
 
+    private Robot robot() {
+        if (robot == null) {
+            robot = new Robot();
+        }
+        return robot;
+    }
+
     private Point2D getMousePosition() {
         CompletableFuture<Point2D> future = new CompletableFuture<>();
-        Platform.runLater(() -> future.complete(robot.getMousePosition()));
+        Platform.runLater(() -> future.complete(robot().getMousePosition()));
         try {
-            return future.get();
-        } catch (InterruptedException | ExecutionException e) {
+            return future.get(2, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            future.cancel(true);
             Thread.currentThread().interrupt();
             logger.log(Level.SEVERE, "Error getting mouse position", e);
+            return Point2D.ZERO;
+        } catch (ExecutionException | TimeoutException e) {
+            future.cancel(true);
+            logger.log(Level.WARNING, "Error getting mouse position", e);
             return Point2D.ZERO;
         }
     }
 
     private void mouseMove(double x, double y) {
-        Platform.runLater(() -> robot.mouseMove(x, y));
+        Platform.runLater(() -> robot().mouseMove(x, y));
     }
 
     private void log(String message) {

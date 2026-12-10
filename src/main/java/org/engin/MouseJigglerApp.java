@@ -15,6 +15,8 @@ import java.time.LocalTime;
 
 public class MouseJigglerApp extends Application {
 
+    private static final int MAX_LOG_CHARS = 4000;
+
     private final JigglerEngine jigglerEngine = new JigglerEngine();
 
     private Stage primaryStage;
@@ -119,12 +121,20 @@ public class MouseJigglerApp extends Application {
     private void setupEngineCallbacks() {
         jigglerEngine.setCallbacks(
                 status -> statusLabel.setText(status),
-                message -> logArea.appendText(message + "\n"),
+                this::appendLog,
                 () -> {
                     toggleButton.setText("Start");
                     statusLabel.setText("Status: Stopped");
                 }
         );
+    }
+
+    private void appendLog(String message) {
+        logArea.appendText(message + "\n");
+        if (logArea.getLength() > MAX_LOG_CHARS) {
+            int cut = logArea.getText().indexOf('\n') + 1;
+            logArea.deleteText(0, cut);
+        }
     }
 
     private void updateModeVisibility() {
