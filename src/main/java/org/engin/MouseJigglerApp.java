@@ -50,12 +50,12 @@ public class MouseJigglerApp extends Application {
 
         // Idle Time
         grid.add(new Label("Idle Time (min):"), 0, 0);
-        Spinner<Integer> idleTimeSpinner = new Spinner<>(1, 60, 3);
+        Spinner<Integer> idleTimeSpinner = new Spinner<>(1, 60, 2);
         grid.add(idleTimeSpinner, 1, 0);
 
         // Move Interval
         grid.add(new Label("Move Interval (sec):"), 0, 1);
-        Spinner<Integer> moveIntervalSpinner = new Spinner<>(1, 60, 5);
+        Spinner<Integer> moveIntervalSpinner = new Spinner<>(1, 60, 10);
         grid.add(moveIntervalSpinner, 1, 1);
 
         // Mode

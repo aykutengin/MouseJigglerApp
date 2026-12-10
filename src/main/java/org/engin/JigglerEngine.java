@@ -5,6 +5,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.robot.Robot;
 
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -17,6 +18,7 @@ public class JigglerEngine {
     private final Robot robot;
     private final Random random = new Random();
     private volatile boolean running = false;
+    private volatile Thread worker;
 
     private int idleTimeMinutes = 3;
     private int moveIntervalSeconds = 5;
@@ -60,11 +62,19 @@ public class JigglerEngine {
         log("Mouse Jiggler started.");
         updateStatus("Status: Running");
 
-        Thread.ofVirtual().start(this::runLoop);
+        worker = Thread.ofVirtual().start(this::runLoop);
     }
 
     public void stop() {
+        if (!running) return;
         running = false;
+
+        Thread t = worker;
+        if (t != null && t != Thread.currentThread()) {
+            t.interrupt();
+        }
+        worker = null;
+
         updateStatus("Status: Stopped");
         log("Mouse Jiggler stopped.");
         if (onStop != null) {
@@ -82,7 +92,7 @@ public class JigglerEngine {
                     log("Duration reached.");
                     break;
                 } else if (mode == JigglerMode.BETWEEN_HOURS) {
-                    LocalTime now = LocalTime.now();
+                    LocalTime now = LocalTime.now(ZoneId.systemDefault());
                     if (now.isBefore(startTime) || now.isAfter(endTime)) {
                         log("Outside of scheduled hours.");
                         break;
@@ -90,7 +100,7 @@ public class JigglerEngine {
                 }
 
                 Point2D currentPos = getMousePosition();
-                Thread.sleep(moveIntervalSeconds * 1000L);
+                sleepRandom(moveIntervalSeconds * 1000L);
                 Point2D newPos = getMousePosition();
 
                 if (!currentPos.equals(newPos)) {
@@ -109,14 +119,22 @@ public class JigglerEngine {
                 if (dx == 0 && dy == 0) dx = 1;
 
                 mouseMove(currentPos.getX() + dx, currentPos.getY() + dy);
-                log("Mouse moved at " + LocalTime.now().withNano(0));
+                log("Mouse moved at " + LocalTime.now(ZoneId.systemDefault()).withNano(0));
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            logger.log(Level.SEVERE, "Jiggler thread interrupted", e);
+            if (running) {
+                logger.log(Level.SEVERE, "Jiggler thread interrupted", e);
+            }
         } finally {
             stop();
         }
+    }
+
+    private void sleepRandom(long baseMillis) throws InterruptedException {
+        long jitter = (long) (baseMillis * 0.2);
+        long delay = baseMillis - jitter + (long) (random.nextDouble() * 2 * jitter);
+        Thread.sleep(Math.max(0, delay));
     }
 
     private Point2D getMousePosition() {
