@@ -108,6 +108,10 @@ public class JigglerEngine {
                 sleepRandom(moveIntervalSeconds * 1000L);
                 Point2D newPos = getMousePosition();
 
+                if (currentPos == null || newPos == null) {
+                    continue;
+                }
+
                 if (!currentPos.equals(newPos)) {
                     updateStatus("Status: Paused");
                     log("Mouse movement detected. Pausing for " + idleTimeMinutes + " minutes...");
@@ -164,11 +168,11 @@ public class JigglerEngine {
             future.cancel(true);
             Thread.currentThread().interrupt();
             logger.log(Level.SEVERE, "Error getting mouse position", e);
-            return Point2D.ZERO;
+            return null;
         } catch (ExecutionException | TimeoutException e) {
             future.cancel(true);
             logger.log(Level.WARNING, "Error getting mouse position", e);
-            return Point2D.ZERO;
+            return null;
         }
     }
 
