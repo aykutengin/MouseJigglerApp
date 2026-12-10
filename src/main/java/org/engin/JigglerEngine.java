@@ -90,12 +90,15 @@ public class JigglerEngine {
                 if (mode == JigglerMode.FOR_DURATION && System.currentTimeMillis() - startTimeMillis >= durationMillis) {
                     log("Duration reached.");
                     break;
-                } else if (mode == JigglerMode.BETWEEN_HOURS) {
-                    LocalTime now = LocalTime.now(ZoneId.systemDefault());
-                    if (now.isBefore(startTime) || now.isAfter(endTime)) {
-                        log("Outside of scheduled hours.");
-                        break;
+                } else if (mode == JigglerMode.BETWEEN_HOURS && !withinScheduledHours()) {
+                    updateStatus("Status: Waiting");
+                    log("Outside scheduled hours. Waiting...");
+                    while (running && !withinScheduledHours()) {
+                        Thread.sleep(30_000L);
                     }
+                    if (!running) break;
+                    updateStatus("Status: Running");
+                    continue;
                 }
 
                 Point2D currentPos = getMousePosition();
@@ -110,12 +113,13 @@ public class JigglerEngine {
                     continue;
                 }
 
-                // Per instructions: 1-5 pixels range
-                int dx = random.nextInt(11) - 5; // -5 to 5
-                int dy = random.nextInt(11) - 5; // -5 to 5
-
-                // Ensure at least 1 pixel movement if both are 0
-                if (dx == 0 && dy == 0) dx = 1;
+                // 1-5 px total displacement, random direction
+                int dx;
+                int dy;
+                do {
+                    dx = random.nextInt(11) - 5;
+                    dy = random.nextInt(11) - 5;
+                } while ((dx == 0 && dy == 0) || dx * dx + dy * dy > 25);
 
                 mouseMove(currentPos.getX() + dx, currentPos.getY() + dy);
                 log("Mouse moved at " + LocalTime.now(ZoneId.systemDefault()).withNano(0));
@@ -128,6 +132,11 @@ public class JigglerEngine {
         } finally {
             stop();
         }
+    }
+
+    private boolean withinScheduledHours() {
+        LocalTime now = LocalTime.now(ZoneId.systemDefault());
+        return !now.isBefore(startTime) && !now.isAfter(endTime);
     }
 
     private void sleepRandom(long baseMillis) throws InterruptedException {

@@ -2,7 +2,7 @@
 
 JavaFX desktop app that keeps the machine awake by nudging the mouse 1–5 px on a
 randomized interval. Java 25 + JavaFX 25, Maven, Java Platform Module System.
-(The README says "Swing" — that is stale; the UI is JavaFX.)
+The UI is JavaFX, not Swing.
 
 ## Build & run
 - `mvn` is NOT on PATH and there is no `mvnw`. Use IntelliJ's bundled Maven
@@ -18,8 +18,8 @@ randomized interval. Java 25 + JavaFX 25, Maven, Java Platform Module System.
 - Entrypoint is `org.engin.Launcher` (shade `Main-Class`), a non-`Application`
   wrapper delegating to `MouseJigglerApp`. Keep it that way so `java -jar`
   works; do not point `Main-Class` at the JavaFX `Application` subclass.
-- UI is built programmatically in `MouseJigglerApp.start(...)`. `javafx.fxml` is
-  a dependency but there are NO `.fxml` files.
+- UI is built programmatically in `MouseJigglerApp.start(...)`; there are NO
+  `.fxml` files.
 - `JigglerEngine` runs the loop on a virtual thread (`Thread.ofVirtual()`); all
   JavaFX UI and `javafx.scene.robot.Robot` access goes through
   `Platform.runLater`. Keep Robot/UI calls on the FX thread.
@@ -27,8 +27,8 @@ randomized interval. Java 25 + JavaFX 25, Maven, Java Platform Module System.
   `requires` / `exports` / `opens`.
 - `dependency-reduced-pom.xml` and `target/` are shade/build artifacts — never
   edit them by hand.
-- Stop uses the `volatile boolean running` flag; the loop re-checks it and calls
-  `stop()` in `finally`. Preserve this emergency-stop path.
+- Stop sets `volatile boolean running` to false, interrupts the worker, and the
+  loop calls `stop()` in `finally` (idempotent). Preserve this emergency-stop path.
 
 ## Conventions
 - Logging: `java.util.logging.Logger`, not `System.out`.
