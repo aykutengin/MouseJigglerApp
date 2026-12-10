@@ -11,19 +11,6 @@ public enum JigglerMode {
         this.displayName = displayName;
     }
 
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    public static JigglerMode fromString(String text) {
-        for (JigglerMode mode : JigglerMode.values()) {
-            if (mode.displayName.equalsIgnoreCase(text)) {
-                return mode;
-            }
-        }
-        return INFINITE;
-    }
-
     @Override
     public String toString() {
         return displayName;

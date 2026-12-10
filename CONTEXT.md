@@ -5,7 +5,7 @@
 **Technical Architecture:**
 - The app uses a background loop to trigger mouse events.
 - UI is built with minimalist principles for ease of use.
-- Interaction with the OS is handled via JAVA awt API.
+- Interaction with the OS is handled via the JavaFX Robot API (`javafx.scene.robot.Robot`).
 
 **AI Development Notes:**
 - Priority is given to stability and low CPU usage.
